@@ -1,0 +1,379 @@
+-- UNIVERSAL HUB GUI
+-- Version 1.0
+-- For your own Roblox experience / authorized testing.
+-- Install as a LocalScript inside StarterPlayer > StarterPlayerScripts.
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Prevent duplicate copies
+local existing = playerGui:FindFirstChild("UniversalHub")
+if existing then
+    existing:Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "UniversalHub"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
+
+local function make(className, properties, parent)
+    local object = Instance.new(className)
+    for property, value in pairs(properties) do
+        object[property] = value
+    end
+    object.Parent = parent
+    return object
+end
+
+local COLORS = {
+    background = Color3.fromRGB(16, 19, 28),
+    panel = Color3.fromRGB(25, 29, 41),
+    panelHover = Color3.fromRGB(38, 43, 59),
+    accent = Color3.fromRGB(117, 83, 255),
+    text = Color3.fromRGB(245, 246, 250),
+    muted = Color3.fromRGB(151, 158, 177),
+    danger = Color3.fromRGB(196, 67, 79),
+    border = Color3.fromRGB(48, 54, 72),
+}
+
+local main = make("Frame", {
+    Name = "Main",
+    Size = UDim2.fromOffset(570, 365),
+    Position = UDim2.new(0.5, -285, 0.5, -182),
+    BackgroundColor3 = COLORS.background,
+    BorderSizePixel = 0,
+}, gui)
+make("UICorner", {CornerRadius = UDim.new(0, 14)}, main)
+make("UIStroke", {Color = COLORS.border, Thickness = 1}, main)
+
+-- Header / draggable area
+local header = make("Frame", {
+    Name = "Header",
+    Size = UDim2.new(1, 0, 0, 76),
+    BackgroundTransparency = 1,
+}, main)
+
+make("TextLabel", {
+    Name = "Title",
+    Position = UDim2.fromOffset(18, 10),
+    Size = UDim2.new(1, -115, 0, 30),
+    BackgroundTransparency = 1,
+    Text = "⚡  UNIVERSAL HUB",
+    TextColor3 = COLORS.text,
+    TextSize = 21,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, header)
+
+make("TextLabel", {
+    Name = "Subtitle",
+    Position = UDim2.fromOffset(20, 42),
+    Size = UDim2.new(1, -130, 0, 18),
+    BackgroundTransparency = 1,
+    Text = "Universal Utility Interface  •  v1.0",
+    TextColor3 = COLORS.muted,
+    TextSize = 11,
+    Font = Enum.Font.Gotham,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, header)
+
+local minimize = make("TextButton", {
+    Name = "Minimize",
+    Position = UDim2.new(1, -82, 0, 15),
+    Size = UDim2.fromOffset(28, 28),
+    BackgroundColor3 = COLORS.panel,
+    Text = "—",
+    TextColor3 = COLORS.text,
+    TextSize = 16,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = true,
+}, header)
+make("UICorner", {CornerRadius = UDim.new(0, 8)}, minimize)
+
+local close = make("TextButton", {
+    Name = "Close",
+    Position = UDim2.new(1, -45, 0, 15),
+    Size = UDim2.fromOffset(28, 28),
+    BackgroundColor3 = COLORS.danger,
+    Text = "×",
+    TextColor3 = COLORS.text,
+    TextSize = 20,
+    Font = Enum.Font.GothamBold,
+    AutoButtonColor = true,
+}, header)
+make("UICorner", {CornerRadius = UDim.new(0, 8)}, close)
+
+make("Frame", {
+    Position = UDim2.fromOffset(0, 75),
+    Size = UDim2.new(1, 0, 0, 1),
+    BackgroundColor3 = COLORS.border,
+    BorderSizePixel = 0,
+}, main)
+
+-- Sidebar
+local sidebar = make("Frame", {
+    Name = "Sidebar",
+    Position = UDim2.fromOffset(12, 88),
+    Size = UDim2.new(0, 145, 1, -102),
+    BackgroundColor3 = COLORS.panel,
+    BorderSizePixel = 0,
+}, main)
+make("UICorner", {CornerRadius = UDim.new(0, 10)}, sidebar)
+
+local sidebarLayout = make("UIListLayout", {
+    Padding = UDim.new(0, 7),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+}, sidebar)
+make("UIPadding", {
+    PaddingTop = UDim.new(0, 10),
+    PaddingLeft = UDim.new(0, 9),
+    PaddingRight = UDim.new(0, 9),
+}, sidebar)
+
+-- Content area
+local content = make("Frame", {
+    Name = "Content",
+    Position = UDim2.fromOffset(169, 88),
+    Size = UDim2.new(1, -181, 1, -102),
+    BackgroundTransparency = 1,
+}, main)
+
+local pages = {}
+local navButtons = {}
+
+local function createPage(name)
+    local page = make("ScrollingFrame", {
+        Name = name .. "Page",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = COLORS.accent,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        Visible = false,
+    }, content)
+    make("UIListLayout", {
+        Padding = UDim.new(0, 10),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    }, page)
+    make("UIPadding", {
+        PaddingTop = UDim.new(0, 3),
+        PaddingRight = UDim.new(0, 6),
+        PaddingBottom = UDim.new(0, 8),
+    }, page)
+    pages[name] = page
+    return page
+end
+
+local function addHeading(page, text)
+    return make("TextLabel", {
+        Size = UDim2.new(1, -4, 0, 30),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextColor3 = COLORS.text,
+        TextSize = 18,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, page)
+end
+
+local function addInfoCard(page, titleText, bodyText)
+    local card = make("Frame", {
+        Size = UDim2.new(1, -4, 0, 78),
+        BackgroundColor3 = COLORS.panel,
+        BorderSizePixel = 0,
+    }, page)
+    make("UICorner", {CornerRadius = UDim.new(0, 10)}, card)
+    make("TextLabel", {
+        Position = UDim2.fromOffset(12, 9),
+        Size = UDim2.new(1, -24, 0, 22),
+        BackgroundTransparency = 1,
+        Text = titleText,
+        TextColor3 = COLORS.text,
+        TextSize = 13,
+        Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, card)
+    make("TextLabel", {
+        Position = UDim2.fromOffset(12, 33),
+        Size = UDim2.new(1, -24, 0, 34),
+        BackgroundTransparency = 1,
+        Text = bodyText,
+        TextColor3 = COLORS.muted,
+        TextSize = 11,
+        Font = Enum.Font.Gotham,
+        TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+    }, card)
+    return card
+end
+
+local function addToggle(page, labelText, defaultValue, callback)
+    local row = make("Frame", {
+        Size = UDim2.new(1, -4, 0, 48),
+        BackgroundColor3 = COLORS.panel,
+        BorderSizePixel = 0,
+    }, page)
+    make("UICorner", {CornerRadius = UDim.new(0, 9)}, row)
+
+    make("TextLabel", {
+        Position = UDim2.fromOffset(12, 0),
+        Size = UDim2.new(1, -75, 1, 0),
+        BackgroundTransparency = 1,
+        Text = labelText,
+        TextColor3 = COLORS.text,
+        TextSize = 12,
+        Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, row)
+
+    local enabled = defaultValue == true
+    local button = make("TextButton", {
+        Position = UDim2.new(1, -59, 0.5, -12),
+        Size = UDim2.fromOffset(47, 24),
+        BackgroundColor3 = enabled and COLORS.accent or COLORS.border,
+        Text = enabled and "ON" or "OFF",
+        TextColor3 = COLORS.text,
+        TextSize = 10,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = true,
+    }, row)
+    make("UICorner", {CornerRadius = UDim.new(1, 0)}, button)
+
+    button.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        button.Text = enabled and "ON" or "OFF"
+        button.BackgroundColor3 = enabled and COLORS.accent or COLORS.border
+        if callback then
+            callback(enabled)
+        end
+    end)
+    return row
+end
+
+-- Pages
+local home = createPage("Home")
+addHeading(home, "Dashboard")
+addInfoCard(home, "Welcome!", "Your Universal Hub interface is ready. Add your own game-specific tools here.")
+addInfoCard(home, "Experience", "This interface runs inside the Roblox experience where you install this LocalScript.")
+addInfoCard(home, "Status", "GUI loaded successfully.")
+
+local settings = createPage("Settings")
+addHeading(settings, "Settings")
+addToggle(settings, "Show notifications", true, function(value)
+    print("Show notifications:", value)
+end)
+addToggle(settings, "UI animations", true, function(value)
+    print("UI animations:", value)
+end)
+addToggle(settings, "Compact mode", false, function(value)
+    print("Compact mode:", value)
+end)
+
+local visuals = createPage("Visuals")
+addHeading(visuals, "Visual Options")
+addInfoCard(visuals, "Visual settings", "This page is a placeholder for safe visual options in your own game.")
+addToggle(visuals, "Example visual toggle", false, function(value)
+    print("Example visual toggle:", value)
+end)
+
+local about = createPage("About")
+addHeading(about, "About")
+addInfoCard(about, "Universal Hub", "Version 1.0")
+addInfoCard(about, "Usage", "For your own Roblox experiences and authorized testing only.")
+
+local function showPage(name)
+    for pageName, page in pairs(pages) do
+        page.Visible = pageName == name
+    end
+    for buttonName, button in pairs(navButtons) do
+        button.BackgroundColor3 = buttonName == name and COLORS.accent or COLORS.panel
+    end
+end
+
+local function addNavButton(name, label, order)
+    local button = make("TextButton", {
+        Name = name .. "Button",
+        Size = UDim2.new(1, 0, 0, 37),
+        BackgroundColor3 = COLORS.panel,
+        Text = label,
+        TextColor3 = COLORS.text,
+        TextSize = 12,
+        Font = Enum.Font.GothamSemibold,
+        AutoButtonColor = true,
+        LayoutOrder = order,
+    }, sidebar)
+    make("UICorner", {CornerRadius = UDim.new(0, 8)}, button)
+    navButtons[name] = button
+    button.MouseButton1Click:Connect(function()
+        showPage(name)
+    end)
+end
+
+addNavButton("Home", "⌂   Home", 1)
+addNavButton("Settings", "⚙   Settings", 2)
+addNavButton("Visuals", "◈   Visuals", 3)
+addNavButton("About", "ⓘ   About", 4)
+showPage("Home")
+
+-- Dragging (mouse and touch)
+local dragging = false
+local dragInput
+local dragStart
+local startPosition
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+local minimized = false
+minimize.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    sidebar.Visible = not minimized
+    content.Visible = not minimized
+    main.Size = minimized and UDim2.fromOffset(570, 76) or UDim2.fromOffset(570, 365)
+    minimize.Text = minimized and "+" or "—"
+end)
+
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
+
+print("Universal Hub GUI loaded.")
